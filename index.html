@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#101a2b">
+  <title>راننده تاکسی؛ زندگی در شهر</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <div id="game"></div>
+
+  <header id="hud" class="hidden">
+    <div class="hud-chip">💰 <span id="money">۰</span></div>
+    <div class="hud-chip">⭐ سطح <span id="level">۱</span></div>
+    <div class="hud-chip">🏁 امتیاز <span id="score">۰</span></div>
+    <div class="hud-chip">🚕 <span id="speed">۰</span> کیلومتر/ساعت</div>
+    <button id="pauseBtn" class="small-btn">توقف</button>
+  </header>
+
+  <div id="minimap-wrap" class="hidden">
+    <canvas id="minimap" width="180" height="180"></canvas>
+    <div id="destination">مقصد: آزاد</div>
+  </div>
+
+  <section id="mainMenu" class="panel menu">
+    <div class="city-glow"></div>
+    <div class="menu-content">
+      <div class="eyebrow">شهر همیشه بیدار است</div>
+      <h1>راننده تاکسی</h1>
+      <h2>زندگی در شهر</h2>
+      <p>فرمان را بگیر، مسافر پیدا کن و شهر را کشف کن.</p>
+      <div class="stats-line">موجودی: <b id="menuMoney">۰</b> تومان　|　سطح: <b id="menuLevel">۱</b></div>
+      <div class="menu-buttons">
+        <button id="startBtn" class="primary">شروع بازی</button>
+        <button id="continueBtn">ادامه بازی</button>
+        <button id="garageBtn">گاراژ</button>
+        <button id="shopBtn">فروشگاه</button>
+        <button id="mapBtn">نقشه شهر</button>
+        <button id="settingsBtn">تنظیمات</button>
+      </div>
+      <small>برای اجرای بازی به اینترنت نیاز است تا کتابخانه سه‌بعدی بارگذاری شود.</small>
+    </div>
+  </section>
+
+  <section id="pausePanel" class="panel hidden">
+    <div class="dialog">
+      <h2>بازی متوقف شد</h2>
+      <button id="resumeBtn" class="primary">ادامه رانندگی</button>
+      <button id="pauseGarageBtn">گاراژ</button>
+      <button id="pauseMapBtn">نقشه شهر</button>
+      <button id="homeBtn">بازگشت به صفحه اصلی</button>
+    </div>
+  </section>
+
+  <section id="garagePanel" class="panel hidden">
+    <div class="dialog wide">
+      <button class="close-btn" data-close="garagePanel">✕</button>
+      <h2>گاراژ خودروها</h2>
+      <div id="carList" class="car-list"></div>
+      <h3>ارتقای تاکسی فعلی</h3>
+      <div class="upgrade-row">
+        <button id="engineUpgrade">ارتقای موتور <span id="engineCost"></span></button>
+        <button id="brakeUpgrade">ارتقای ترمز <span id="brakeCost"></span></button>
+      </div>
+      <div class="upgrade-row">
+        <button id="paintBtn">تغییر رنگ خودرو</button>
+        <button id="garageBack">بازگشت</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="shopPanel" class="panel hidden">
+    <div class="dialog">
+      <button class="close-btn" data-close="shopPanel">✕</button>
+      <h2>فروشگاه</h2>
+      <p>با انجام مأموریت‌ها پول جمع کن و خودروهای تازه بخر.</p>
+      <div id="shopSummary"></div>
+      <button id="shopGarageBtn" class="primary">مشاهده خودروها</button>
+      <button data-close="shopPanel">بازگشت</button>
+    </div>
+  </section>
+
+  <section id="mapPanel" class="panel hidden">
+    <div class="dialog wide">
+      <button class="close-btn" data-close="mapPanel">✕</button>
+      <h2>نقشه شهر</h2>
+      <canvas id="bigMap" width="600" height="600"></canvas>
+      <button data-close="mapPanel">بازگشت</button>
+    </div>
+  </section>
+
+  <section id="settingsPanel" class="panel hidden">
+    <div class="dialog">
+      <button class="close-btn" data-close="settingsPanel">✕</button>
+      <h2>تنظیمات</h2>
+      <label class="setting">کیفیت گرافیک
+        <select id="qualitySelect"><option value="high">بالا</option><option value="medium">متوسط</option><option value="low">سبک</option></select>
+      </label>
+      <label class="setting">آب‌وهوا
+        <select id="weatherSelect"><option value="sun">آفتابی</option><option value="rain">بارانی</option></select>
+      </label>
+      <button id="settingsDone" class="primary">ذخیره تنظیمات</button>
+    </div>
+  </section>
+
+  <div id="missionToast" class="toast hidden"></div>
+  <div id="missionCard" class="mission-card hidden">
+    <b id="missionTitle">مأموریت جدید</b>
+    <span id="missionText">به نقطه مسافر برو.</span>
+    <span>زمان: <b id="missionTime">--</b></span>
+    <button id="pickupBtn" class="primary">سوار کردن مسافر</button>
+    <button id="finishBtn" class="primary hidden">پایان مأموریت</button>
+  </div>
+
+  <div id="mobileControls" class="hidden">
+    <div class="steering">
+      <button data-control="left">◀</button><button data-control="right">▶</button>
+    </div>
+    <div class="pedals">
+      <button data-control="brake">ترمز</button><button data-control="gas" class="gas">گاز</button>
+    </div>
+    <div class="extras">
+      <button id="mobileHorn">بوق</button><button id="mobileCamera">دوربین</button><button id="mobileHandbrake">ترمز دستی</button>
+    </div>
+  </div>
+
+  <div id="helpHint" class="hidden">کنترل: W گاز | S ترمز/عقب | A و D فرمان | فاصله: ترمز دستی | C: دوربین</div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
